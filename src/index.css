@@ -238,3 +238,28 @@
   opacity: 0;
   animation: blink 2s ease-in-out infinite;
 }
+
+/* Leaflet Overrides */
+.leaflet-container {
+  background-color: hsl(222.2, 84%, 4.9%) !important;
+  font-family: inherit;
+  border-radius: 0.75rem;
+}
+.leaflet-popup-content-wrapper {
+  background-color: hsl(222.2, 47%, 11%) !important;
+  border: 1px solid hsl(217.2, 32.6%, 17.5%) !important;
+  border-radius: 0.75rem !important;
+  color: white !important;
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+.leaflet-popup-content {
+  color: white !important;
+  margin: 8px 12px !important;
+}
+.leaflet-popup-tip {
+  background-color: hsl(222.2, 47%, 11%) !important;
+  border: 1px solid hsl(217.2, 32.6%, 17.5%) !important;
+}
+.leaflet-tile {
+  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+}

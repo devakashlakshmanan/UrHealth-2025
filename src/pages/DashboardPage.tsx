@@ -5,9 +5,10 @@ import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, R
 import { emergencyInflow, bedOccupancy } from '@/data/mockData';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
+import HospitalMap from '@/components/HospitalMap';
 
 export default function DashboardPage() {
-  const { patients, alerts, hospitals, isEmergencyActive, surgeScore } = useEmergency();
+  const { patients, alerts, hospitals, isEmergencyActive, surgeScore, epicenter } = useEmergency();
   const navigate = useNavigate();
   const criticalCases = patients.filter(p => p.priority === 'Critical').length;
   const totalBeds = hospitals.reduce((s, h) => s + h.icuTotal + h.generalTotal, 0);
@@ -174,27 +175,20 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Hospital network */}
-        <div className="bg-card rounded-2xl border p-5">
-          <div className="flex items-center justify-between mb-4">
+        {/* Live Hospital Network Map */}
+        <div className="bg-card rounded-2xl border p-5 flex flex-col justify-between h-[340px]">
+          <div className="flex items-center justify-between mb-3">
             <h2 className="font-semibold text-sm flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-primary" /> Hospital Network
+              <MapPin className="w-4 h-4 text-primary" /> Live Hospital Network Map
             </h2>
             <button onClick={() => navigate('/icu-beds')} className="text-xs text-primary font-medium hover:underline">Details →</button>
           </div>
-          <div className="space-y-2">
-            {hospitals.sort((a, b) => a.distance - b.distance).map(h => (
-              <div key={h.id} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-secondary/50 transition-colors">
-                <span className={`w-3 h-3 rounded-full shrink-0 ${h.status === 'red' ? 'bg-emergency' : h.status === 'yellow' ? 'bg-warning' : 'bg-success'}`} />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{h.name}</p>
-                  <p className="text-[10px] text-muted-foreground">{h.distance}km • ICU: {h.icuAvailable} • Gen: {h.generalAvailable}</p>
-                </div>
-                <div className="text-right">
-                  <span className={`text-sm font-bold ${h.status === 'red' ? 'text-emergency' : h.status === 'yellow' ? 'text-warning' : 'text-success'}`}>{h.loadPercent}%</span>
-                </div>
-              </div>
-            ))}
+          <div className="flex-1 min-h-[240px]">
+            <HospitalMap
+              hospitals={hospitals}
+              patients={patients.filter(p => p.status === 'Assigned' || p.status === 'Transferred')}
+              epicenter={epicenter}
+            />
           </div>
         </div>
       </div>

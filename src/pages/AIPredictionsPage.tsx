@@ -20,19 +20,26 @@ const riskZones = [
   { zone: 'Residential North', risk: 35, patients: 5, type: 'Low Risk', trend: 'stable' },
 ];
 
-const recommendations = [
-  { title: 'Activate Surge Protocol', desc: 'Patient inflow exceeding threshold. Recommend activating mass casualty protocol.', urgency: 'critical', action: 'Activate Now' },
-  { title: 'Redirect to Parkview Hospital', desc: 'Parkview has 60 available beds and lowest load (38%). Redirect non-critical cases.', urgency: 'high', action: 'Apply Routing' },
-  { title: 'Request Blood Supply', desc: 'O-negative blood critically low (4 bags). Initiate donor appeal and inter-hospital transfer.', urgency: 'critical', action: 'Send Request' },
-  { title: 'Deploy Temporary Triage Unit', desc: 'Set up field triage at Downtown District to reduce transport time by 40%.', urgency: 'medium', action: 'Plan Deployment' },
-  { title: 'Pre-alert Surgical Teams', desc: '3 critical patients incoming may need surgery. Pre-alert OR teams.', urgency: 'high', action: 'Send Alert' },
-  { title: 'Rebalance Staff Shifts', desc: 'Current shift ending in 45 min. Ensure overlap for smooth handover.', urgency: 'medium', action: 'View Schedule' },
-];
-
 export default function AIPredictionsPage() {
   const { patients, hospitals, isEmergencyActive, addAlert, processBatch } = useEmergency();
   const [simulating, setSimulating] = useState(false);
   const [appliedRecs, setAppliedRecs] = useState<Set<number>>(new Set());
+
+  const lowestLoadHospital = [...hospitals].sort((a, b) => a.loadPercent - b.loadPercent)[0];
+  const lowestLoadName = lowestLoadHospital?.name || 'Parkview Hospital';
+  const lowestLoadFreeBeds = lowestLoadHospital ? (lowestLoadHospital.icuAvailable + lowestLoadHospital.generalAvailable) : 60;
+  const lowestLoadPercent = lowestLoadHospital?.loadPercent ?? 38;
+
+  const activeCriticalPatientsCount = patients.filter(p => p.priority === 'Critical' && p.status === 'Pending').length;
+
+  const recommendations = [
+    { title: 'Activate Surge Protocol', desc: 'Patient inflow exceeding threshold. Recommend activating mass casualty protocol.', urgency: isEmergencyActive ? 'critical' : 'medium', action: 'Activate Now' },
+    { title: `Redirect to ${lowestLoadName}`, desc: `${lowestLoadName} has ${lowestLoadFreeBeds} available beds and lowest load (${lowestLoadPercent}%). Redirect non-critical cases.`, urgency: 'high', action: 'Apply Routing' },
+    { title: 'Request Blood Supply', desc: 'O-negative blood critically low (4 bags). Initiate donor appeal and inter-hospital transfer.', urgency: 'critical', action: 'Send Request' },
+    { title: 'Deploy Temporary Triage Unit', desc: 'Set up field triage at Downtown District to reduce transport time by 40%.', urgency: 'medium', action: 'Plan Deployment' },
+    { title: 'Pre-alert Surgical Teams', desc: `${activeCriticalPatientsCount > 0 ? activeCriticalPatientsCount : 3} critical patients incoming may need surgery. Pre-alert OR teams.`, urgency: 'high', action: 'Send Alert' },
+    { title: 'Rebalance Staff Shifts', desc: 'Current shift ending in 45 min. Ensure overlap for smooth handover.', urgency: 'medium', action: 'View Schedule' },
+  ];
 
   const criticalCount = patients.filter(p => p.priority === 'Critical').length;
   const avgSurvival = Math.round(patients.reduce((s, p) => s + p.survivalProbability, 0) / (patients.length || 1));

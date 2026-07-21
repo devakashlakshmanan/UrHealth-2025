@@ -85,7 +85,7 @@ export default function HelpAssistant() {
                 <div className="bg-secondary/50 rounded-xl p-4 border flex flex-col gap-3">
                   <div>
                     <h3 className="font-semibold text-sm text-foreground">📞 Phone Support</h3>
-                    <p className="text-sm font-medium text-primary mt-1">+1 (800) 123-HELP</p>
+                    <p className="text-sm font-medium text-primary mt-1">+91 9786543210</p>
                     <p className="text-[10px] text-muted-foreground mt-0.5">Available 24/7 for urgent hospital system queries.</p>
                   </div>
                   <div className="h-px bg-border w-full" />
@@ -104,13 +104,11 @@ export default function HelpAssistant() {
                     <button
                       key={f.path}
                       onClick={() => goTo(f.path)}
-                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-left group ${
-                        isActive ? 'bg-primary/10 border border-primary/20' : 'hover:bg-secondary'
-                      }`}
+                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-left group ${isActive ? 'bg-primary/10 border border-primary/20' : 'hover:bg-secondary'
+                        }`}
                     >
-                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                        isActive ? 'bg-primary text-primary-foreground' : 'bg-secondary'
-                      }`}>
+                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isActive ? 'bg-primary text-primary-foreground' : 'bg-secondary'
+                        }`}>
                         <f.icon className="w-4 h-4" />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -148,9 +146,8 @@ export default function HelpAssistant() {
       )}
       <button
         onClick={() => setOpen(!open)}
-        className={`fixed bottom-6 right-6 w-14 h-14 rounded-2xl shadow-lg hover:shadow-xl transition-all hover:scale-105 flex items-center justify-center z-50 ${
-          open ? 'bg-secondary text-foreground' : 'primary-gradient text-primary-foreground'
-        }`}
+        className={`fixed bottom-6 right-6 w-14 h-14 rounded-2xl shadow-lg hover:shadow-xl transition-all hover:scale-105 flex items-center justify-center z-50 ${open ? 'bg-secondary text-foreground' : 'primary-gradient text-primary-foreground'
+          }`}
       >
         {open ? <X className="w-6 h-6" /> : <HelpCircle className="w-6 h-6" />}
       </button>

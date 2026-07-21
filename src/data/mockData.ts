@@ -30,6 +30,18 @@ export interface Patient {
   status: 'Pending' | 'Assigned' | 'Transferred' | 'Admitted' | 'Triaged';
   arrivalTime: string;
   eta?: string;
+  lat: number;
+  lng: number;
+  decisionTrace?: {
+    totalScore: number;
+    factors: {
+      capScore: number;
+      distScore: number;
+      loadScore: number;
+      resScore: number;
+      specScore: number;
+    };
+  };
 }
 
 export interface ResourceTransfer {
@@ -80,16 +92,16 @@ export const hospitals: Hospital[] = [
 ];
 
 export const initialPatients: Patient[] = [
-  { id: 'p1', name: 'John Martinez', age: 45, gender: 'M', condition: 'Severe Trauma', severityScore: 92, survivalProbability: 67, priority: 'Critical', assignedHospital: 'h1', status: 'Admitted', arrivalTime: '08:15 AM' },
-  { id: 'p2', name: 'Sarah Chen', age: 32, gender: 'F', condition: 'Respiratory Distress', severityScore: 78, survivalProbability: 82, priority: 'High', assignedHospital: 'h4', status: 'Transferred', arrivalTime: '08:22 AM' },
-  { id: 'p3', name: 'Michael Brown', age: 58, gender: 'M', condition: 'Cardiac Arrest', severityScore: 95, survivalProbability: 45, priority: 'Critical', assignedHospital: 'h1', status: 'Admitted', arrivalTime: '08:30 AM' },
-  { id: 'p4', name: 'Emily Davis', age: 28, gender: 'F', condition: 'Fractures', severityScore: 45, survivalProbability: 95, priority: 'Medium', assignedHospital: 'h2', status: 'Assigned', arrivalTime: '08:35 AM' },
-  { id: 'p5', name: 'Robert Wilson', age: 67, gender: 'M', condition: 'Internal Bleeding', severityScore: 88, survivalProbability: 58, priority: 'Critical', status: 'Pending', arrivalTime: '08:40 AM' },
-  { id: 'p6', name: 'Lisa Anderson', age: 41, gender: 'F', condition: 'Burns', severityScore: 72, survivalProbability: 78, priority: 'High', assignedHospital: 'h6', status: 'Transferred', arrivalTime: '08:42 AM' },
-  { id: 'p7', name: 'James Taylor', age: 55, gender: 'M', condition: 'Head Injury', severityScore: 85, survivalProbability: 62, priority: 'Critical', assignedHospital: 'h1', status: 'Admitted', arrivalTime: '08:45 AM' },
-  { id: 'p8', name: 'Maria Garcia', age: 36, gender: 'F', condition: 'Smoke Inhalation', severityScore: 60, survivalProbability: 88, priority: 'Medium', status: 'Pending', arrivalTime: '08:48 AM' },
-  { id: 'p9', name: 'David Lee', age: 50, gender: 'M', condition: 'Crush Injury', severityScore: 80, survivalProbability: 70, priority: 'High', assignedHospital: 'h4', status: 'Assigned', arrivalTime: '08:50 AM' },
-  { id: 'p10', name: 'Anna White', age: 22, gender: 'F', condition: 'Lacerations', severityScore: 35, survivalProbability: 97, priority: 'Low', assignedHospital: 'h2', status: 'Admitted', arrivalTime: '08:55 AM' },
+  { id: 'p1', name: 'John Martinez', age: 45, gender: 'M', condition: 'Severe Trauma', severityScore: 92, survivalProbability: 67, priority: 'Critical', assignedHospital: 'h1', status: 'Admitted', arrivalTime: '08:15 AM', lat: 40.7484, lng: -73.9857 },
+  { id: 'p2', name: 'Sarah Chen', age: 32, gender: 'F', condition: 'Respiratory Distress', severityScore: 78, survivalProbability: 82, priority: 'High', assignedHospital: 'h4', status: 'Transferred', arrivalTime: '08:22 AM', lat: 40.7580, lng: -73.9855 },
+  { id: 'p3', name: 'Michael Brown', age: 58, gender: 'M', condition: 'Cardiac Arrest', severityScore: 95, survivalProbability: 45, priority: 'Critical', assignedHospital: 'h1', status: 'Admitted', arrivalTime: '08:30 AM', lat: 40.7489, lng: -73.9680 },
+  { id: 'p4', name: 'Emily Davis', age: 28, gender: 'F', condition: 'Fractures', severityScore: 45, survivalProbability: 95, priority: 'Medium', assignedHospital: 'h2', status: 'Assigned', arrivalTime: '08:35 AM', lat: 40.7308, lng: -73.9973 },
+  { id: 'p5', name: 'Robert Wilson', age: 67, gender: 'M', condition: 'Internal Bleeding', severityScore: 88, survivalProbability: 58, priority: 'Critical', status: 'Pending', arrivalTime: '08:40 AM', lat: 40.7829, lng: -73.9654 },
+  { id: 'p6', name: 'Lisa Anderson', age: 41, gender: 'F', condition: 'Burns', severityScore: 72, survivalProbability: 78, priority: 'High', assignedHospital: 'h6', status: 'Transferred', arrivalTime: '08:42 AM', lat: 40.7061, lng: -73.9969 },
+  { id: 'p7', name: 'James Taylor', age: 55, gender: 'M', condition: 'Head Injury', severityScore: 85, survivalProbability: 62, priority: 'Critical', assignedHospital: 'h1', status: 'Admitted', arrivalTime: '08:45 AM', lat: 40.7549, lng: -73.9840 },
+  { id: 'p8', name: 'Maria Garcia', age: 36, gender: 'F', condition: 'Smoke Inhalation', severityScore: 60, survivalProbability: 88, priority: 'Medium', status: 'Pending', arrivalTime: '08:48 AM', lat: 40.7290, lng: -73.9965 },
+  { id: 'p9', name: 'David Lee', age: 50, gender: 'M', condition: 'Crush Injury', severityScore: 80, survivalProbability: 70, priority: 'High', assignedHospital: 'h4', status: 'Assigned', arrivalTime: '08:50 AM', lat: 40.7614, lng: -73.9776 },
+  { id: 'p10', name: 'Anna White', age: 22, gender: 'F', condition: 'Lacerations', severityScore: 35, survivalProbability: 97, priority: 'Low', assignedHospital: 'h2', status: 'Admitted', arrivalTime: '08:55 AM', lat: 40.7128, lng: -74.0060 },
 ];
 
 export const initialAlerts: Alert[] = [
@@ -174,34 +186,87 @@ export function generateSeverity(): { score: number; priority: Patient['priority
   return { score, priority, condition: c.condition, survival };
 }
 
-export function allocatePatient(patient: Patient, hospitalList: Hospital[]): { hospitalId: string; confidence: number; eta: string } {
+function haversine(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 6371; // km
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+export function allocatePatient(patient: Patient, hospitalList: Hospital[]): {
+  hospitalId: string;
+  confidence: number;
+  eta: string;
+  decisionTrace: {
+    totalScore: number;
+    factors: {
+      capScore: number;
+      distScore: number;
+      loadScore: number;
+      resScore: number;
+      specScore: number;
+    };
+  };
+} {
   const available = hospitalList.filter(h => {
     if (patient.priority === 'Critical') return h.icuAvailable > 0;
     return h.generalAvailable > 0;
   });
 
-  if (available.length === 0) {
-    const fallback = hospitalList.reduce((a, b) => a.loadPercent < b.loadPercent ? a : b);
-    return { hospitalId: fallback.id, confidence: 40, eta: `${Math.floor(fallback.distance * 3)} min` };
-  }
+  const candidates = available.length > 0 ? available : hospitalList;
 
-  const scored = available.map(h => {
-    const distScore = Math.max(0, 100 - h.distance * 8);
-    const loadScore = 100 - h.loadPercent;
-    const capacityScore = patient.priority === 'Critical'
-      ? (h.icuAvailable / h.icuTotal) * 100
-      : (h.generalAvailable / h.generalTotal) * 100;
-    const resourceScore = (h.oxygen + h.ventilators * 5) / 2;
-    const total = distScore * 0.3 + loadScore * 0.25 + capacityScore * 0.25 + resourceScore * 0.2;
-    return { hospital: h, score: total };
+  const scored = candidates.map(h => {
+    // 1. Capacity Score (fraction 0-1)
+    const capScore = patient.priority === 'Critical'
+      ? (h.icuAvailable / h.icuTotal)
+      : (h.generalAvailable / h.generalTotal);
+
+    // 2. Proximity Score (inverse distance: 1 / (1 + distance_km))
+    const distance = haversine(patient.lat, patient.lng, h.lat, h.lng);
+    const distScore = 1 / (1 + distance);
+
+    // 3. Load Balancing Score (1 - occupancy_rate)
+    const loadScore = 1 - (h.loadPercent / 100);
+
+    // 4. Resource Score (oxygen and ventilators)
+    const resScore = (h.oxygen / 100) * 0.5 + (h.ventilators / 20) * 0.5;
+
+    // 5. Specialty Score
+    const isSpecialistNeeded = ['Cardiac Arrest', 'Severe Trauma', 'Spinal Injury', 'Head Injury'].includes(patient.condition);
+    const specScore = isSpecialistNeeded ? (h.icuTotal >= 150 ? 1.0 : 0.6) : 0.8;
+
+    // Weights: Capacity (0.35), Distance (0.3), Load (0.2), Resources (0.1), Specialty (0.05)
+    const total = capScore * 0.35 + distScore * 0.3 + loadScore * 0.2 + resScore * 0.1 + specScore * 0.05;
+
+    return {
+      hospital: h,
+      distance,
+      total,
+      factors: {
+        capScore: Math.min(1, Math.max(0, capScore)),
+        distScore: Math.min(1, Math.max(0, distScore)),
+        loadScore: Math.min(1, Math.max(0, loadScore)),
+        resScore: Math.min(1, Math.max(0, resScore)),
+        specScore: Math.min(1, Math.max(0, specScore)),
+      }
+    };
   });
 
-  scored.sort((a, b) => b.score - a.score);
+  scored.sort((a, b) => b.total - a.total);
   const best = scored[0];
-  const confidence = Math.min(98, Math.floor(best.score));
-  const eta = `${Math.max(5, Math.floor(best.hospital.distance * 3))} min`;
+  const confidence = Math.min(98, Math.floor(best.total * 100));
+  const eta = `${Math.max(2, Math.floor(best.distance * 2.5))} min`;
 
-  return { hospitalId: best.hospital.id, confidence, eta };
+  return {
+    hospitalId: best.hospital.id,
+    confidence,
+    eta,
+    decisionTrace: {
+      totalScore: best.total,
+      factors: best.factors
+    }
+  };
 }
 
 // --- DYNAMIC CONTEXT GENERATOR ---
@@ -258,7 +323,9 @@ export function generateHospitalContext(username: string) {
     const survivalProb = Math.max(20, Math.min(98, 100 - score + Math.floor(seededRandom() * 30)));
     
     const assigned = baseHospitals[Math.floor(seededRandom() * baseHospitals.length)];
-    
+    const latOffset = (seededRandom() - 0.5) * 0.08;
+    const lngOffset = (seededRandom() - 0.5) * 0.08;
+
     newPatients.push({
       id: `dp-[${username}]-${i}`,
       name: generatePatientName(),
@@ -270,7 +337,9 @@ export function generateHospitalContext(username: string) {
       priority,
       assignedHospital: assigned.id,
       status: seededRandom() > 0.5 ? 'Admitted' : 'Transferred',
-      arrivalTime: `${Math.floor(seededRandom() * 12 + 1).toString().padStart(2, '0')}:${Math.floor(seededRandom() * 60).toString().padStart(2, '0')} ${seededRandom() > 0.5 ? 'AM' : 'PM'}`
+      arrivalTime: `${Math.floor(seededRandom() * 12 + 1).toString().padStart(2, '0')}:${Math.floor(seededRandom() * 60).toString().padStart(2, '0')} ${seededRandom() > 0.5 ? 'AM' : 'PM'}`,
+      lat: assigned.lat + latOffset,
+      lng: assigned.lng + lngOffset
     });
   }
 

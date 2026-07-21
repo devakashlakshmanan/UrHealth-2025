@@ -2,12 +2,15 @@ import { useState } from 'react';
 import { useEmergency } from '@/context/EmergencyContext';
 import { AlertTriangle, Power, Users, Truck, Activity, BedDouble, MapPin, Settings, Zap, Shield, Clock, ChevronDown } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
+import HospitalMap from '@/components/HospitalMap';
+import ReasoningPanel from '@/components/ReasoningPanel';
+import { Patient } from '@/data/mockData';
 
 export default function SpecialEmergencyPage() {
   const {
     isEmergencyActive, emergencyType, activatedAt, hospitals, patients,
     surgeScore, totalIntake, totalDistributed, networkBeds,
-    resourceTransfers, thresholds,
+    resourceTransfers, thresholds, epicenter,
     activateEmergency, deactivateEmergency, processBatch,
     requestResourceTransfer, updateThresholds,
   } = useEmergency();
@@ -19,6 +22,7 @@ export default function SpecialEmergencyPage() {
   const [transferFrom, setTransferFrom] = useState('');
   const [transferTo, setTransferTo] = useState('');
   const [transferResource, setTransferResource] = useState('Oxygen Cylinders');
+  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
 
   const allocated = patients.filter(p => p.assignedHospital);
   const hospitalLoad = hospitals.map(h => ({ name: h.name.split(' ')[0], load: h.loadPercent, available: 100 - h.loadPercent }));
@@ -167,25 +171,25 @@ export default function SpecialEmergencyPage() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-foreground text-background rounded-2xl p-5 card-hover">
-          <p className="text-[10px] uppercase tracking-wider opacity-60 font-bold">Total Intake</p>
+        <div className="bg-card border rounded-2xl p-5 card-hover">
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">Total Intake</p>
           <p className="text-4xl font-bold mt-2 stat-value">{totalIntake}</p>
-          <Users className="w-5 h-5 opacity-40 mt-2" />
+          <Users className="w-5 h-5 opacity-40 mt-2 text-primary" />
         </div>
-        <div className="info-gradient rounded-2xl p-5 text-primary-foreground card-hover">
-          <p className="text-[10px] uppercase tracking-wider opacity-70 font-bold">Distributed</p>
+        <div className="bg-card border rounded-2xl p-5 card-hover">
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">Distributed</p>
           <p className="text-4xl font-bold mt-2 stat-value">{totalDistributed}</p>
-          <Truck className="w-5 h-5 opacity-40 mt-2" />
+          <Truck className="w-5 h-5 opacity-40 mt-2 text-info" />
         </div>
-        <div className="emergency-gradient rounded-2xl p-5 text-primary-foreground card-hover">
-          <p className="text-[10px] uppercase tracking-wider opacity-70 font-bold">Surge Score</p>
+        <div className="bg-card border rounded-2xl p-5 card-hover">
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">Surge Score</p>
           <p className="text-4xl font-bold mt-2 stat-value">{surgeScore.toFixed(1)}<span className="text-lg opacity-70">/100</span></p>
-          <Activity className="w-5 h-5 opacity-40 mt-2" />
+          <Activity className="w-5 h-5 opacity-40 mt-2 text-emergency" />
         </div>
-        <div className="success-gradient rounded-2xl p-5 text-primary-foreground card-hover">
-          <p className="text-[10px] uppercase tracking-wider opacity-70 font-bold">Network Beds</p>
+        <div className="bg-card border rounded-2xl p-5 card-hover">
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">Network Beds</p>
           <p className="text-4xl font-bold mt-2 stat-value">{networkBeds}</p>
-          <BedDouble className="w-5 h-5 opacity-40 mt-2" />
+          <BedDouble className="w-5 h-5 opacity-40 mt-2 text-success" />
         </div>
       </div>
 
@@ -210,145 +214,187 @@ export default function SpecialEmergencyPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Bulk Processor */}
-        <div className="bg-card border rounded-2xl p-5 border-emergency/20">
-          <h2 className="font-semibold flex items-center gap-2 mb-4 text-sm"><Users className="w-5 h-5 text-emergency" /> Bulk Intake Processor</h2>
-          <p className="text-xs text-muted-foreground mb-3">Simulate mass patient intake — AI auto-triages and distributes across hospitals.</p>
-          <div className="flex items-center gap-3">
-            <input type="number" value={batchCount} onChange={e => setBatchCount(+e.target.value)} min={1} max={200} className="w-28 border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
-            <button onClick={() => processBatch(batchCount)} className="emergency-gradient text-primary-foreground px-6 py-2.5 rounded-xl font-semibold text-sm hover:opacity-90 transition-opacity shadow-md">
-              Process {batchCount} Patients
-            </button>
-          </div>
-          <div className="flex gap-2 mt-3">
-            {[5, 10, 25, 50, 100].map(n => (
-              <button key={n} onClick={() => { setBatchCount(n); processBatch(n); }} className="px-3 py-1.5 border rounded-lg text-xs font-medium hover:bg-secondary transition-colors">
-                +{n}
+      {/* Three Column Grid Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        {/* Left Column: Intake & Triage Queue (lg:col-span-4) */}
+        <div className="lg:col-span-4 space-y-6 flex flex-col justify-between">
+          {/* Bulk Processor */}
+          <div className="bg-card border rounded-2xl p-5 border-emergency/20">
+            <h2 className="font-semibold flex items-center gap-2 mb-2 text-sm"><Users className="w-5 h-5 text-emergency" /> Bulk Triage Processor</h2>
+            <p className="text-xs text-muted-foreground mb-3">Simulate mass casualty event inflow — AI triages and routes patients dynamically.</p>
+            <div className="flex items-center gap-2">
+              <input type="number" value={batchCount} onChange={e => setBatchCount(+e.target.value)} min={1} max={200} className="w-20 border rounded-xl px-2.5 py-2 text-xs bg-background focus:outline-none focus:ring-2 focus:ring-ring" />
+              <button onClick={() => processBatch(batchCount)} className="emergency-gradient text-primary-foreground px-4 py-2 rounded-xl font-bold text-xs hover:opacity-90 transition-opacity shadow-md flex-1">
+                Process {batchCount} Patients
               </button>
-            ))}
-          </div>
-        </div>
-
-        {/* AI Allocation Queue */}
-        <div className="bg-card border rounded-2xl p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-semibold flex items-center gap-2 text-sm"><Zap className="w-5 h-5 text-primary" /> AI Allocation Queue</h2>
-            <span className="text-xs bg-success/10 text-success px-3 py-1 rounded-full font-medium">{allocated.length} routed</span>
-          </div>
-          <div className="overflow-auto max-h-56 scrollbar-thin">
-            <table className="w-full text-xs">
-              <thead><tr className="border-b"><th className="text-left py-2 px-2 font-semibold text-muted-foreground">Patient</th><th className="text-left py-2 px-2 font-semibold text-muted-foreground">Priority</th><th className="text-left py-2 px-2 font-semibold text-muted-foreground">Hospital</th><th className="text-left py-2 px-2 font-semibold text-muted-foreground">ETA</th><th className="text-left py-2 px-2 font-semibold text-muted-foreground">Survival</th></tr></thead>
-              <tbody>
-                {allocated.slice(-20).reverse().map(p => (
-                  <tr key={p.id} className="border-b last:border-0 hover:bg-secondary/30 transition-colors">
-                    <td className="py-2 px-2 font-medium">{p.name}</td>
-                    <td className="py-2 px-2">
-                      <span className={`px-1.5 py-0.5 rounded text-[10px] ${p.priority === 'Critical' ? 'bg-emergency/10 text-emergency' : p.priority === 'High' ? 'bg-primary/10 text-primary' : 'bg-warning/10 text-warning'}`}>
-                        {p.priority}
-                      </span>
-                    </td>
-                    <td className="py-2 px-2 text-muted-foreground">{hospitals.find(h => h.id === p.assignedHospital)?.name.split(' ').slice(0, 2).join(' ') || '—'}</td>
-                    <td className="py-2 px-2">{p.eta || '—'}</td>
-                    <td className="py-2 px-2">
-                      <span className={p.survivalProbability < 50 ? 'text-emergency font-bold' : ''}>{p.survivalProbability}%</span>
-                    </td>
-                  </tr>
-                ))}
-                {allocated.length === 0 && <tr><td colSpan={5} className="text-center py-8 text-muted-foreground">Process a batch to see AI allocations</td></tr>}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      {/* Hospital Network */}
-      <div>
-        <h2 className="font-semibold text-sm mb-3 flex items-center gap-2"><MapPin className="w-4 h-4 text-primary" /> Live Hospital Network</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {hospitals.sort((a, b) => a.distance - b.distance).map(h => (
-            <div key={h.id} className={`bg-card border rounded-2xl p-5 card-hover ${h.status === 'red' ? 'border-emergency/30' : ''}`}>
-              <div className="flex items-center justify-between mb-3">
-                <div>
-                  <h3 className="font-semibold text-sm">{h.name}</h3>
-                  <p className="text-[10px] text-muted-foreground flex items-center gap-1"><MapPin className="w-3 h-3" /> {h.location} • {h.distance}km</p>
-                </div>
-                <div className="text-right">
-                  <span className={`text-lg font-bold ${h.status === 'red' ? 'text-emergency' : h.status === 'yellow' ? 'text-warning' : 'text-success'}`}>{h.loadPercent}%</span>
-                  <p className="text-[10px] text-muted-foreground">Load</p>
-                </div>
-              </div>
-              <div className="w-full bg-secondary rounded-full h-2.5 mb-3">
-                <div className={`h-2.5 rounded-full transition-all ${h.status === 'red' ? 'bg-emergency' : h.status === 'yellow' ? 'bg-warning' : 'bg-success'}`} style={{ width: `${h.loadPercent}%` }} />
-              </div>
-              <div className="flex gap-4 text-[10px] text-muted-foreground">
-                <span>ICU: <strong className="text-foreground">{h.icuAvailable}</strong></span>
-                <span>Gen: <strong className="text-foreground">{h.generalAvailable}</strong></span>
-                <span>🫁 {h.oxygen}%</span>
-                <span>🫀 {h.ventilators}</span>
-              </div>
             </div>
-          ))}
+            <div className="flex gap-1.5 mt-2">
+              {[5, 10, 25, 50, 100].map(n => (
+                <button key={n} onClick={() => { setBatchCount(n); processBatch(n); }} className="px-2 py-1 border rounded-lg text-[10px] font-medium hover:bg-secondary transition-colors">
+                  +{n}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* AI Allocation Queue Table */}
+          <div className="bg-card border rounded-2xl p-5 flex-1 flex flex-col min-h-[300px]">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-semibold flex items-center gap-2 text-sm"><Zap className="w-5 h-5 text-primary" /> AI Allocation Queue</h2>
+              <span className="text-[10px] bg-success/10 text-success px-2.5 py-0.5 rounded-full font-medium">{allocated.length} routed</span>
+            </div>
+            <div className="overflow-auto flex-1 max-h-[350px] scrollbar-thin">
+              <table className="w-full text-[11px]">
+                <thead>
+                  <tr className="border-b text-muted-foreground">
+                    <th className="text-left py-2 font-semibold">Patient</th>
+                    <th className="text-left py-2 font-semibold">Triage</th>
+                    <th className="text-left py-2 font-semibold">Hospital</th>
+                    <th className="text-right py-2 font-semibold">AI Trace</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {allocated.slice(-20).reverse().map(p => (
+                    <tr key={p.id} className="border-b last:border-0 hover:bg-secondary/30 transition-colors">
+                      <td className="py-2 font-medium">{p.name}</td>
+                      <td className="py-2">
+                        <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                          p.priority === 'Critical' ? 'bg-red-500/15 text-red-500' :
+                          p.priority === 'High' ? 'bg-orange-500/15 text-orange-500' :
+                          p.priority === 'Medium' ? 'bg-yellow-500/15 text-yellow-500' :
+                          'bg-green-500/15 text-green-500'
+                        }`}>
+                          {p.priority}
+                        </span>
+                      </td>
+                      <td className="py-2 text-muted-foreground max-w-[100px] truncate">
+                        {hospitals.find(h => h.id === p.assignedHospital)?.name.split(' ').slice(0, 2).join(' ') || '—'}
+                      </td>
+                      <td className="py-2 text-right">
+                        {p.decisionTrace ? (
+                          <button
+                            onClick={() => setSelectedPatient(p)}
+                            className="text-[10px] text-primary hover:underline font-bold"
+                          >
+                            {(p.decisionTrace.totalScore * 100).toFixed(0)}%
+                          </button>
+                        ) : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                  {allocated.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="text-center py-12 text-muted-foreground">
+                        No allocations processed. Run a batch to begin.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
+
+        {/* Center Column: Live Triage Map (lg:col-span-5) */}
+        <div className="lg:col-span-5 h-[580px] flex flex-col">
+          <div className="bg-card border rounded-2xl p-4 h-full flex flex-col justify-between">
+            <h2 className="font-semibold text-sm mb-3 flex items-center gap-1.5">
+              <MapPin className="w-4 h-4 text-primary" /> Active Emergency Triage Area
+            </h2>
+            <div className="flex-1 min-h-[300px]">
+              <HospitalMap
+                hospitals={hospitals}
+                patients={patients.filter(p => p.status === 'Pending' || p.status === 'Assigned' || p.status === 'Transferred')}
+                epicenter={epicenter}
+                onHospitalSelect={(h) => {
+                  setTransferTo(h.id);
+                  if (!transferFrom) setTransferFrom(h.id);
+                }}
+              />
+            </div>
+            <div className="flex justify-between items-center text-[10px] text-muted-foreground mt-3 bg-secondary/30 p-2 rounded-xl border">
+              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500 border border-white" /> Stable Hosp</span>
+              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-yellow-500 border border-white" /> Med Load</span>
+              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-red-500 border border-white" /> High Load</span>
+              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-[#ef4444] border border-black" /> Critical Victim</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Receiving Facilities Card List (lg:col-span-3) */}
+        <div className="lg:col-span-3 h-[580px] flex flex-col">
+          <div className="bg-card border rounded-2xl p-4 h-full flex flex-col">
+            <h2 className="font-semibold text-sm mb-3 flex items-center gap-1.5">
+              <BedDouble className="w-4 h-4 text-primary" /> Receiving Network
+            </h2>
+            <div className="space-y-3 overflow-y-auto flex-1 pr-1.5 scrollbar-thin">
+              {hospitals.sort((a, b) => a.distance - b.distance).map(h => (
+                <div key={h.id} className={`bg-secondary/40 border rounded-xl p-3.5 space-y-2 card-hover transition-all ${
+                  h.status === 'red' ? 'border-red-500/20 bg-red-500/5' : ''
+                }`}>
+                  <div className="flex items-start justify-between">
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-xs truncate">{h.name}</h3>
+                      <p className="text-[9px] text-muted-foreground">{h.distance}km away</p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className={`text-xs font-bold ${
+                        h.status === 'red' ? 'text-red-500 animate-pulse' :
+                        h.status === 'yellow' ? 'text-yellow-500' :
+                        'text-emerald-500'
+                      }`}>{h.loadPercent}%</span>
+                      <p className="text-[8px] text-muted-foreground uppercase">Load</p>
+                    </div>
+                  </div>
+                  <div className="w-full bg-background rounded-full h-1.5">
+                    <div className={`h-1.5 rounded-full transition-all ${
+                      h.status === 'red' ? 'bg-red-500' :
+                      h.status === 'yellow' ? 'bg-yellow-500' :
+                      'bg-emerald-500'
+                    }`} style={{ width: `${h.loadPercent}%` }} />
+                  </div>
+                  <div className="flex gap-2.5 text-[8px] text-muted-foreground font-mono">
+                    <span>ICU: <strong className="text-foreground">{h.icuAvailable}</strong></span>
+                    <span>GEN: <strong className="text-foreground">{h.generalAvailable}</strong></span>
+                    <span>O₂: <strong className="text-foreground">{h.oxygen}%</strong></span>
+                    <span>VENT: <strong className="text-foreground">{h.ventilators}</strong></span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
       </div>
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-card border rounded-2xl p-5">
-          <h2 className="font-semibold text-sm mb-4">Hospital Load</h2>
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={hospitalLoad}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="name" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-              <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-              <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid hsl(var(--border))' }} />
-              <Bar dataKey="load" fill="hsl(var(--emergency))" radius={[4, 4, 0, 0]} name="Load %" />
-              <Bar dataKey="available" fill="hsl(var(--success))" radius={[4, 4, 0, 0]} name="Avail %" />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-
-        <div className="bg-card border rounded-2xl p-5">
-          <h2 className="font-semibold text-sm mb-4">Priority Distribution</h2>
-          <ResponsiveContainer width="100%" height={220}>
-            <PieChart>
-              <Pie data={priorityDist} cx="50%" cy="50%" innerRadius={55} outerRadius={85} dataKey="value" label={({ name, value }) => `${name}: ${value}`} labelLine={false}>
-                {priorityDist.map((entry, i) => <Cell key={i} fill={entry.color} />)}
-              </Pie>
-              <Tooltip />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
-
-        <div className="bg-card border rounded-2xl p-5">
-          <h2 className="font-semibold text-sm mb-4">Patient Timeline</h2>
-          <ResponsiveContainer width="100%" height={220}>
-            <LineChart data={timelineData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="time" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-              <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-              <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid hsl(var(--border))' }} />
-              <Line type="monotone" dataKey="patients" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 4 }} />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* Resource Transfers */}
+      {/* Resource Transfers & Quick Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Resource Transfers */}
         <div className="bg-card border rounded-2xl p-5">
           <h2 className="font-semibold flex items-center gap-2 mb-4 text-sm"><Truck className="w-5 h-5 text-info" /> Resource Transfers</h2>
           {resourceTransfers.length > 0 ? (
             <div className="overflow-auto max-h-48 scrollbar-thin">
               <table className="w-full text-xs">
-                <thead><tr className="border-b"><th className="text-left py-2 font-semibold text-muted-foreground">Resource</th><th className="text-left py-2 font-semibold text-muted-foreground">Route</th><th className="text-left py-2 font-semibold text-muted-foreground">Status</th><th className="text-left py-2 font-semibold text-muted-foreground">ETA</th></tr></thead>
+                <thead>
+                  <tr className="border-b text-muted-foreground">
+                    <th className="text-left py-2 font-semibold">Resource</th>
+                    <th className="text-left py-2 font-semibold">Route</th>
+                    <th className="text-left py-2 font-semibold">Status</th>
+                    <th className="text-left py-2 font-semibold">ETA</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {resourceTransfers.map(t => (
-                    <tr key={t.id} className="border-b last:border-0">
-                      <td className="py-2">{t.resource} (×{t.quantity})</td>
+                    <tr key={t.id} className="border-b last:border-0 hover:bg-secondary/20 transition-colors">
+                      <td className="py-2 font-medium">{t.resource} (×{t.quantity})</td>
                       <td className="py-2 text-muted-foreground text-[10px]">{t.from} → {t.to}</td>
                       <td className="py-2">
-                        <span className={`px-1.5 py-0.5 rounded text-[10px] ${t.status === 'Delivered' ? 'bg-success/10 text-success' : t.status === 'In Transit' ? 'bg-info/10 text-info' : 'bg-warning/10 text-warning'}`}>
+                        <span className={`px-1.5 py-0.5 rounded text-[10px] ${
+                          t.status === 'Delivered' ? 'bg-success/15 text-success' :
+                          t.status === 'In Transit' ? 'bg-info/15 text-info' :
+                          'bg-warning/15 text-warning'
+                        }`}>
                           {t.status}
                         </span>
                       </td>
@@ -389,7 +435,7 @@ export default function SpecialEmergencyPage() {
 
         {/* Quick Actions */}
         <div className="bg-card border rounded-2xl p-5">
-          <h2 className="font-semibold mb-4 text-sm">Quick Actions</h2>
+          <h2 className="font-semibold mb-4 text-sm">Stress Test Simulations</h2>
           <div className="grid grid-cols-2 gap-3">
             {[
               { label: '+ 5 Patients', desc: 'Small intake', count: 5 },
@@ -399,14 +445,59 @@ export default function SpecialEmergencyPage() {
               { label: '+ 100 Patients', desc: 'Catastrophic event', count: 100 },
               { label: '+ 200 Patients', desc: 'Maximum stress test', count: 200 },
             ].map(a => (
-              <button key={a.count} onClick={() => processBatch(a.count)} className="p-3 border rounded-xl text-left hover:bg-secondary transition-colors card-hover">
-                <span className="font-medium text-sm">{a.label}</span>
+              <button key={a.count} onClick={() => processBatch(a.count)} className="p-3 border rounded-xl text-left hover:bg-secondary/40 transition-colors card-hover">
+                <span className="font-medium text-sm text-foreground">{a.label}</span>
                 <p className="text-[10px] text-muted-foreground">{a.desc}</p>
               </button>
             ))}
           </div>
         </div>
       </div>
+
+      {/* Analytics Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="bg-card border rounded-2xl p-5">
+          <h2 className="font-semibold text-sm mb-4">Hospital Network Load</h2>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={hospitalLoad}>
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+              <XAxis dataKey="name" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+              <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+              <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))' }} />
+              <Bar dataKey="load" fill="hsl(var(--emergency))" radius={[4, 4, 0, 0]} name="Load %" />
+              <Bar dataKey="available" fill="hsl(var(--success))" radius={[4, 4, 0, 0]} name="Avail %" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        <div className="bg-card border rounded-2xl p-5">
+          <h2 className="font-semibold text-sm mb-4">Priority Distribution</h2>
+          <ResponsiveContainer width="100%" height={220}>
+            <PieChart>
+              <Pie data={priorityDist} cx="50%" cy="50%" innerRadius={55} outerRadius={85} dataKey="value" label={({ name, value }) => `${name}: ${value}`} labelLine={false}>
+                {priorityDist.map((entry, i) => <Cell key={i} fill={entry.color} />)}
+              </Pie>
+              <Tooltip />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+
+        <div className="bg-card border rounded-2xl p-5">
+          <h2 className="font-semibold text-sm mb-4">Patient Timeline</h2>
+          <ResponsiveContainer width="100%" height={220}>
+            <LineChart data={timelineData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+              <XAxis dataKey="time" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+              <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+              <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))' }} />
+              <Line type="monotone" dataKey="patients" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 4 }} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Decision trace modal overlay */}
+      <ReasoningPanel patient={selectedPatient} hospitals={hospitals} onClose={() => setSelectedPatient(null)} />
     </div>
   );
 }

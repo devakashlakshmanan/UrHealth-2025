@@ -16,6 +16,7 @@ interface EmergencyState {
   totalDistributed: number;
   networkBeds: number;
   thresholds: { patientSpike: number; icuOccupancy: number; criticalCases: number };
+  epicenter: { lat: number; lng: number; radiusKm: number } | null;
 }
 
 interface EmergencyContextType extends EmergencyState {
@@ -54,6 +55,7 @@ export function EmergencyProvider({ children }: { children: React.ReactNode }) {
     totalDistributed: 7,
     networkBeds: 341,
     thresholds: { patientSpike: 20, icuOccupancy: 85, criticalCases: 10 },
+    epicenter: null,
   });
 
   const counterRef = useRef(100);
@@ -76,6 +78,7 @@ export function EmergencyProvider({ children }: { children: React.ReactNode }) {
       isEmergencyActive: true,
       emergencyType: type,
       activatedAt: now.toLocaleTimeString(),
+      epicenter: { lat: 40.7500, lng: -73.9800, radiusKm: 8.0 },
       surgeScore: 74.53,
       emergencyEvents: [...s.emergencyEvents, {
         id: `ee-${Date.now()}`,
@@ -102,6 +105,7 @@ export function EmergencyProvider({ children }: { children: React.ReactNode }) {
       isEmergencyActive: false,
       emergencyType: '',
       activatedAt: null,
+      epicenter: null,
       surgeScore: 45,
       emergencyEvents: s.emergencyEvents.map(e => e.status === 'Active' ? { ...e, status: 'Resolved' as const } : e),
     }));
@@ -112,9 +116,29 @@ export function EmergencyProvider({ children }: { children: React.ReactNode }) {
       const newPatients: Patient[] = [];
       const updatedHospitals = [...s.hospitals];
 
+      // Triage Epicenter (Manhattan Midtown default if none)
+      const centerLat = s.epicenter?.lat ?? 40.7500;
+      const centerLng = s.epicenter?.lng ?? -73.9800;
+      const radiusKm = s.epicenter?.radiusKm ?? 8.0;
+
       for (let i = 0; i < count; i++) {
         const sev = generateSeverity();
         const id = `p-${counterRef.current++}`;
+
+        // Generate random coordinates within active emergency radius
+        const radiusInDegrees = radiusKm / 111.32;
+        const u = Math.random();
+        const v = Math.random();
+        const w = radiusInDegrees * Math.sqrt(u);
+        const t = 2 * Math.PI * v;
+        const x = w * Math.cos(t);
+        const y = w * Math.sin(t);
+        const latOffset = y;
+        const lngOffset = x / Math.cos(centerLat * Math.PI / 180);
+
+        const lat = centerLat + latOffset;
+        const lng = centerLng + lngOffset;
+
         const patient: Patient = {
           id,
           name: generatePatientName(),
@@ -126,12 +150,15 @@ export function EmergencyProvider({ children }: { children: React.ReactNode }) {
           priority: sev.priority,
           status: 'Pending',
           arrivalTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          lat,
+          lng
         };
 
         const allocation = allocatePatient(patient, updatedHospitals);
         patient.assignedHospital = allocation.hospitalId;
         patient.status = 'Assigned';
         patient.eta = allocation.eta;
+        patient.decisionTrace = allocation.decisionTrace;
 
         const hIdx = updatedHospitals.findIndex(h => h.id === allocation.hospitalId);
         if (hIdx >= 0) {
